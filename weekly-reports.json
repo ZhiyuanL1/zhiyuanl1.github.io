@@ -2,21 +2,25 @@
   {
     "date": "2026-01-24",
     "minutes": 290,
-    "lessons": 32
+    "lessons": 32,
+    "xp": 1007
   },
   {
     "date": "2026-12-13",
     "minutes": 406,
-    "lessons": 83
+    "lessons": 83,
+    "xp": 4594
   },
   {
     "date": "2026-12-20",
     "minutes": 417,
-    "lessons": 75
+    "lessons": 75,
+    "xp": 4163
   },
   {
     "date": "2026-12-26",
     "minutes": 453,
-    "lessons": 79
+    "lessons": 79,
+    "xp": 4626
   }
 ]
