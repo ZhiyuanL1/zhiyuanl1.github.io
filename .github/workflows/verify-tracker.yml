@@ -14,11 +14,15 @@ jobs:
           - { browser: chrome, os: ubuntu-latest }
           - { browser: edge, os: windows-latest }
           - { browser: firefox, os: ubuntu-latest }
-          - { browser: safari, os: macos-26-intel }
+          - { browser: safari, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
     steps:
       - if: matrix.browser == 'safari'
-        run: sudo safaridriver --enable
+        run: |
+          sudo safaridriver --enable
+          safaridriver --version
+          open -a Safari 'https://zhiyuanl1.github.io/?v=time8'
+          sleep 12
       - name: Check the deployed tracker on ${{ matrix.browser }}
         shell: bash
         env:
