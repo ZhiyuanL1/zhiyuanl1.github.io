@@ -14,16 +14,80 @@ jobs:
           - { browser: chrome, os: ubuntu-latest }
           - { browser: edge, os: windows-latest }
           - { browser: firefox, os: ubuntu-latest }
-          - { browser: safari, os: macos-15-intel }
+          - { browser: safari, os: macos-26-intel }
     runs-on: ${{ matrix.os }}
     steps:
       - if: matrix.browser == 'safari'
+        name: Verify the published files directly in Safari
         run: |
-          sudo safaridriver --enable
           safaridriver --version
-          open -a Safari 'https://zhiyuanl1.github.io/?v=time8'
-          sleep 12
-      - name: Check the deployed tracker on ${{ matrix.browser }}
+          python3 -u - <<'PY'
+          import http.server,subprocess,tempfile,os,threading,time,shutil,json
+          from pathlib import Path
+          os.chdir(tempfile.mkdtemp())
+          for f in ['index.html','style.css','lesson-clock.js','weekly-reports.json','chunk-EK7ODJWE.js','manrope.woff2','montreal.png','favicon.svg']:
+              subprocess.run(['curl','-fsSL','--retry','2','https://zhiyuanl1.github.io/'+f+'?v=time8','-o',f],check=True)
+          html=Path('index.html')
+          html.write_text(html.read_text().replace('</body>', '<script type="module" src="verify.js"></script></body>'))
+          Path('verify.js').write_text("""
+          const el=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
+          const pause=()=>new Promise(resolve=>setTimeout(resolve,300))
+          const assert=(v,m)=>{if(!v)throw Error(m)}
+          const log=[navigator.userAgent]
+          try {
+            for(let i=0;i<40&&!el('.modeControl');i++)await pause()
+            assert(el('.modeControl'),'Missing settings')
+            el('.modeControl').click()
+            await pause()
+            const DateBase=window.Date
+            for(const [h,m,theme] of [[0,30,'night'],[6,59,'night'],[7,0,'day'],[12,30,'day'],[18,59,'day'],[19,0,'night']]){
+              window.Date=class extends DateBase{ constructor(...a){super(...a);if(!a.length)this.setHours(h,m,0,0)} }
+              window.dispatchEvent(new Event('focus'))
+              await pause()
+              log.push(el('.detectedClock').textContent+' '+document.documentElement.dataset.theme)
+              assert(document.documentElement.dataset.theme===theme,'wrong theme')
+              const color=q=>getComputedStyle(el(q)).color
+              assert(color('.timeLine')===color('.trendTiles .orange')&&color('.timeKeys .reported')===color('.hero .value')&&color('.timeLine')!==color('.hero .value'),'color mismatch')
+            }
+            window.Date=DateBase
+            for(const lang of ['fr','zh-Hans','zh-Hant','en']){
+              const s=el('.languageChoice select')
+              s.value=lang
+              s.dispatchEvent(new Event('change',{bubbles:true}))
+              await pause()
+              log.push(el('.clockSettings p').innerText)
+              assert(document.documentElement.lang===lang,'language')
+            }
+            el('.modeControl').click()
+            for(const i of [0,2,1]){
+              el('#trends .switch').children[i].click()
+              await pause()
+              assert(all('.timeBar.report').length>0 && getComputedStyle(el('.timeBar.report')).fill!==getComputedStyle(el('.timeBar.estimate')).fill,'bar colors')
+              log.push(el('.combo .readout').innerText)
+            }
+            assert(document.documentElement.scrollWidth<=innerWidth+1,'overflow')
+            log.push('PASS')
+          }catch(error){log.push(String(error))}
+          await fetch('/test-result',{method:'POST',body:JSON.stringify(log)})
+          """)
+          result=[]
+          class Handler(http.server.SimpleHTTPRequestHandler):
+              def do_POST(self):
+                  if self.path!='/test-result':return self.send_error(404)
+                  result.extend(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
+                  self.send_response(204)
+                  self.end_headers()
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          subprocess.run(['open','-a','Safari','http://127.0.0.1:%s/'%server.server_port],check=True)
+          for i in range(75):
+              if result:break
+              time.sleep(1)
+          print(*result,sep=chr(10))
+          assert result and 'Safari/' in result[0] and result[-1]=='PASS'
+          PY
+      - if: matrix.browser != 'safari'
+        name: Check the deployed tracker on ${{ matrix.browser }}
         shell: bash
         env:
           BROWSER: ${{ matrix.browser }}
