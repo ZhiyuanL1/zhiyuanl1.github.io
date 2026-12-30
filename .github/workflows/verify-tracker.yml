@@ -11,7 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { browser: chrome, os: ubuntu-latest }
           - { browser: edge, os: windows-latest }
+          - { browser: firefox, os: ubuntu-latest }
+          - { browser: safari, os: macos-15 }
     runs-on: ${{ matrix.os }}
     steps:
       - if: matrix.browser == 'safari'
@@ -21,8 +24,13 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: |
-          python -m venv test-env
-          source test-env/Scripts/activate
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            python -m venv test-env
+            source test-env/Scripts/activate
+          else
+            python3 -m venv test-env
+            source test-env/bin/activate
+          fi
           python -m pip -q install selenium
           python -X utf8 -u - <<'PY'
           import os
@@ -53,6 +61,23 @@ jobs:
               for i,t in [(2,'night'),(1,'day'),(3,'day' if 7<=now<19 else 'night')]:
                   el('.modeChoices button:nth-child(%d)'%i).click()
                   theme(t)
+              # Confirm local time rather than OS appearance controls automatic mode.
+              for hour,minute,want in [(0,30,'night'),(6,59,'night'),(7,0,'day'),(12,30,'day'),(18,59,'day'),(19,0,'night')]:
+                  b.execute_script("""
+                      window.realDate = window.realDate || window.Date
+                      const [hour,minute] = arguments
+                      window.Date = class extends window.realDate {
+                          constructor(...args){
+                              super(...args)
+                              if(!args.length)this.setHours(hour,minute,0,0)
+                          }
+                      }
+                      window.dispatchEvent(new Event('focus'))
+                  """,hour,minute)
+                  wait.until(lambda _:el('.detectedClock time').text == f'{hour:02}:{minute:02}')
+                  theme(want)
+                  print(el('.detectedClock time').text,want)
+              b.execute_script("window.Date=window.realDate;window.dispatchEvent(new Event('focus'))")
               for code in ['fr','zh-Hans','zh-Hant','en']:
                   Select(el('.languageChoice select')).select_by_value(code)
                   wait.until(lambda _:el('html').get_attribute('lang')==code)
@@ -63,6 +88,12 @@ jobs:
                   wait.until(lambda _:len(b.find_elements('css selector','.timeBar.report'))>0)
                   assert el('.timeBar.estimate').value_of_css_property('fill')!=el('.timeBar.report').value_of_css_property('fill')
                   print(el('.combo .readout').text)
+                  colors=b.execute_script("""
+                      const color=s=>getComputedStyle(document.querySelector(s)).color
+                      return ['.trendTiles .orange','.timeLine','.timeKeys .reported','.hero .value'].map(color)
+                  """)
+                  assert colors[0]==colors[1] and colors[2]==colors[3] and colors[0]!=colors[2], colors
+                  print(colors)
               for width in [1280,390]:
                   b.set_window_size(width,850)
                   assert b.execute_script('return document.documentElement.scrollWidth<=innerWidth+1')
