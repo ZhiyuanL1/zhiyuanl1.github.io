@@ -356,3 +356,45 @@ html:lang(fr) .nav nav{gap:clamp(7px,1.1vw,18px)}
  .tools .modeControl svg:last-child{display:block}
  .nav nav button{font-size:.64rem}
 }
+
+#appearance-panel .clockSettings{padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+#appearance-panel .clockSettings p{margin:12px 0 5px}
+.detectedClock{display:flex;align-items:center;gap:6px;font-size:.81rem;font-weight:650;overflow-wrap:anywhere}
+.detectedClock svg{color:var(--active);width:16px;height:16px}
+.detectedClock time,.clockTimes select{font-variant-numeric:tabular-nums}
+.clockTimes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.clockTimes label{display:grid;gap:5px;font-size:.81rem;font-weight:650;color:var(--dull)}
+#appearance-panel .clockTimes select{appearance:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--deep);font:inherit;font-size:.92rem;padding:8px;cursor:pointer;width:100%;margin:0}
+
+/* Shared duration palette for both themes. Goals and raw points stay neutral. */
+:root{--estimate-bar:#ef821e;--record-bar:#2671d8;--selection:#edf2f8}
+:root[data-theme=night]{--estimate-bar:#fa9d48;--record-bar:#64aaff;--selection:#223954}
+html[data-theme] .trends .orange,html[data-theme] .trendTiles div:has(.orange)>span,
+html[data-theme] .yearMode .switch button:first-child,html[data-theme] .comparison>div:first-child,
+html[data-theme] .combo .linePick button:first-child[aria-pressed=true]{color:var(--orange)}
+html[data-theme] .reported,html[data-theme] .trends .reported,html[data-theme] .hero .value,
+html[data-theme] .history .bar strong,html[data-theme] .trendTiles div:has(.reported)>span,
+html[data-theme] .yearMode .switch button:last-child,html[data-theme] .scorebar.verified,
+html[data-theme] .timer .digits,html[data-theme] .net b{color:var(--active)}
+html[data-theme] .timer .digits em{color:inherit}
+html[data-theme] .scorebar:not(.verified) i{background:var(--selection)}
+html[data-theme] .scorebar.verified i{background:color-mix(in srgb,var(--record-bar) 14%,var(--sheet))}
+.history .bar b{background:var(--record-bar)}
+.timeKeys,.timeKeys span{display:flex;align-items:center}
+.timeKeys{flex-wrap:wrap;gap:8px 18px;margin-top:15px;font-size:.84rem;font-weight:650}
+.timeKeys span{gap:7px}
+.timeKeys i{width:11px;height:14px;border-radius:3px;background:var(--estimate-bar)}
+.timeKeys .reported i{background:var(--record-bar)}
+.timeKeys .manualTime i{background:transparent;border:2px solid var(--record-bar)}
+.timeKeys :is(.trendKey,.goalKey) i{width:24px;height:0;border-radius:0;border-top:2px dashed currentColor;background:transparent;position:relative}
+.timeKeys .trendKey i:after{content:"";position:absolute;left:8px;top:-5px;border:2px solid currentColor;border-radius:50%;width:5px;height:5px;background:var(--sheet)}
+html[data-theme] .plot .pickedTime{fill:var(--selection)}
+.plot .timeBar.estimate{fill:var(--estimate-bar)}
+.plot .timeBar.report{fill:var(--record-bar)}
+.plot .timeBar.session{fill:var(--sheet);stroke:var(--record-bar);stroke-width:2}
+.plot .timeLine{color:var(--orange)}
+.plot .timeLine.goalLine,.timeKeys .goalKey{color:var(--muted)}
+html[data-theme] .timeLine circle{fill:var(--sheet)}
+.combo .readout>div{min-width:0;text-align:center}
+.combo .readout button{flex-shrink:0}
+@media(max-width:600px){.timeKeys{font-size:.77rem;gap:7px 13px}.combo .readout strong{width:100%}}
