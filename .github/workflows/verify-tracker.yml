@@ -14,7 +14,7 @@ jobs:
           - { browser: chrome, os: ubuntu-latest }
           - { browser: edge, os: windows-latest }
           - { browser: firefox, os: ubuntu-latest }
-          - { browser: safari, os: macos-15 }
+          - { browser: safari, os: macos-26-intel }
     runs-on: ${{ matrix.os }}
     steps:
       - if: matrix.browser == 'safari'
