@@ -1,0 +1,68 @@
+name: Tracker browser checks
+on:
+  push:
+    branches: ['qa/device-time-0ab6e7c']
+permissions: {}
+jobs:
+  check:
+    name: ${{ matrix.browser }}
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chrome, os: ubuntu-latest }
+          - { browser: edge, os: ubuntu-latest }
+          - { browser: firefox, os: ubuntu-latest }
+          - { browser: safari, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - if: matrix.browser == 'safari'
+        run: sudo safaridriver --enable
+      - name: Check the deployed tracker on ${{ matrix.browser }}
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          python3 -m venv test-env
+          source test-env/bin/activate
+          python -m pip -q install selenium
+          python -u - <<'PY'
+          import os
+          from selenium import webdriver as wd
+          from selenium.webdriver.support.ui import WebDriverWait, Select
+          name = os.environ['BROWSER']
+          engine = {'chrome':wd.Chrome,'edge':wd.Edge,'safari':wd.Safari,'firefox':wd.Firefox}[name]
+          opts = {'chrome':wd.ChromeOptions,'edge':wd.EdgeOptions,'safari':wd.SafariOptions,'firefox':wd.FirefoxOptions}[name]()
+          if name != 'safari':
+              opts.add_argument('-headless' if name=='firefox' else '--headless=new')
+          with engine(options=opts) as b:
+              print(name,b.capabilities['browserVersion'])
+              b.get('https://zhiyuanl1.github.io/?v=time8')
+              wait=WebDriverWait(b,30)
+              def el(q):
+                  return b.find_element('css selector',q)
+              def theme(value):
+                  wait.until(lambda _:el('html').get_attribute('data-theme')==value)
+              wait.until(lambda _:el('.modeControl')).click()
+              wait.until(lambda _:el('.detectedClock').is_displayed())
+              now=b.execute_script('return new Date().getHours()')
+              theme('day' if 7<=now<19 else 'night')
+              print(el('.detectedClock').text)
+              for i,t in [(2,'night'),(1,'day'),(3,'day' if 7<=now<19 else 'night')]:
+                  el('.modeChoices button:nth-child(%d)'%i).click()
+                  theme(t)
+              for code in ['fr','zh-Hans','zh-Hant','en']:
+                  Select(el('.languageChoice select')).select_by_value(code)
+                  wait.until(lambda _:el('html').get_attribute('lang')==code)
+                  print(el('.clockSettings p').text)
+              el('.modeControl').click()
+              for i in [1,3,2]:
+                  el('#trends .switch button:nth-child(%d)'%i).click()
+                  wait.until(lambda _:len(b.find_elements('css selector','.timeBar.report'))>0)
+                  assert el('.timeBar.estimate').value_of_css_property('fill')!=el('.timeBar.report').value_of_css_property('fill')
+                  print(el('.combo .readout').text)
+              for width in [1280,390]:
+                  b.set_window_size(width,850)
+                  assert b.execute_script('return document.documentElement.scrollWidth<=innerWidth+1')
+              print('PASS')
+          PY
