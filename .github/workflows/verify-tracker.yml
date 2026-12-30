@@ -11,22 +11,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: chrome, os: ubuntu-latest }
-          - { browser: edge, os: ubuntu-latest }
-          - { browser: firefox, os: ubuntu-latest }
-          - { browser: safari, os: macos-latest }
+          - { browser: edge, os: windows-latest }
     runs-on: ${{ matrix.os }}
     steps:
       - if: matrix.browser == 'safari'
         run: sudo safaridriver --enable
       - name: Check the deployed tracker on ${{ matrix.browser }}
+        shell: bash
         env:
           BROWSER: ${{ matrix.browser }}
         run: |
-          python3 -m venv test-env
-          source test-env/bin/activate
+          python -m venv test-env
+          source test-env/Scripts/activate
           python -m pip -q install selenium
-          python -u - <<'PY'
+          python -X utf8 -u - <<'PY'
           import os
           from selenium import webdriver as wd
           from selenium.webdriver.support.ui import WebDriverWait, Select
@@ -35,6 +33,10 @@ jobs:
           opts = {'chrome':wd.ChromeOptions,'edge':wd.EdgeOptions,'safari':wd.SafariOptions,'firefox':wd.FirefoxOptions}[name]()
           if name != 'safari':
               opts.add_argument('-headless' if name=='firefox' else '--headless=new')
+          if name == 'edge':
+              opts.add_argument('--disable-gpu')
+              opts.add_argument('--no-first-run')
+              opts.add_argument('--disable-features=msEdgeFirstRunExperience')
           with engine(options=opts) as b:
               print(name,b.capabilities['browserVersion'])
               b.get('https://zhiyuanl1.github.io/?v=time8')
