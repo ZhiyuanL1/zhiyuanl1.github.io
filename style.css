@@ -540,3 +540,110 @@ html[data-theme] .timeLine circle{fill:var(--sheet)}
 @media(max-width:380px){.offCard{padding-inline:10px}.offHead h2{font-size:.92rem;gap:5px}.offCard .manageOff{max-width:105px}.offNav{gap:4px}.offDays{gap:4px}.offDays button{font-size:.65rem}.offLegend{font-size:.69rem;column-gap:8px}.offEvents time{font-size:.72rem}.offNav button{padding:5px}.leaveFields{grid-template-columns:1fr}}
 
 .leaveFields label{margin-top:0}.offRegion{overflow-wrap:anywhere}.offDays button:disabled{opacity:.4}
+
+/* Weather and regional outlook */
+.wx{margin-top:20px;scroll-margin-top:14px;color:var(--deep);font-variant-numeric:tabular-nums;--wxCool:#3186da;--wxWarm:#f39239;--wxWater:#117799;--wxFill:#3e9ad8;--wxSoft:#d8eaff;--wxLight:#fff2cf}
+[data-theme=night] .wx{--wxCool:#60b9fa;--wxWarm:#ffb962;--wxWater:#83dafb;--wxFill:#60c6ff;--wxSoft:#1f426e;--wxLight:#3b3443}
+.wxHead,.wxNav,.wxControls,.wxMeta,.wxFocus,.wxFooter,.wxMeta span,.wxRow>span:first-child{display:flex;align-items:center;gap:12px}
+.wxHead h2{font-size:1.17rem;letter-spacing:-.026em;flex-shrink:0}
+.wx .wxCity{font-size:.84rem;gap:5px;color:var(--active);background:var(--wash);min-width:0;padding:8px 11px;border-radius:20px}
+.wxCity span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wxHead button svg,.wxNav svg,.wxControls svg,.wxMeta svg,.wxAll svg{width:16px;height:16px}
+.wxReload{margin-left:auto;border-radius:50%;background:var(--panel);color:var(--active);width:35px;height:35px;flex:none}
+@media(prefers-reduced-motion:no-preference){.wxReload:disabled svg{animation:rcSpin 1.2s linear infinite}}
+.wxChoose{margin:14px 0;padding:15px;border:1px solid var(--line);border-radius:14px}
+.wxChoose .pick{margin:6px 0 0}.wxChoose p,.wx .wxHint,.wxList p,.wxFooter p{font-size:.82rem;line-height:1.55}
+.wx .wxEmpty{padding:22px 0 10px;font-size:.92rem}
+.wxNav{margin:15px 0 10px;font-size:.91rem;gap:9px;flex-wrap:wrap}
+.wxNav button{background:var(--panel);color:var(--active);font-size:.8rem}
+.wxNav .wxToday{margin-left:auto}
+.wxSky{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(290px,1fr) 2fr;align-items:center;padding:22px 26px;gap:20px;border-radius:16px;background:radial-gradient(ellipse 220px 155px at 5% 0%,var(--wxLight),transparent 74%),linear-gradient(110deg,var(--wxSoft),var(--panel) 74%);overflow:hidden}
+.wxSky.wxLong{background:linear-gradient(125deg,var(--wxSoft),var(--panel))}
+.wxSky:before,.wxSky:after{content:"";position:absolute;width:48%;height:145%;border-radius:50%;border:1px solid color-mix(in srgb,var(--active) 9%,transparent);top:60%;left:-20%;transform:rotate(-13deg);z-index:-1}
+.wxSky:after{top:74%;left:-17%}
+.wxFocus{gap:16px}.wxFocus>div{display:grid;gap:4px}
+.wxFocus strong{font-size:2.4rem;font-weight:800;letter-spacing:-.06em;line-height:1.12}
+.wxLong .wxFocus strong{font-size:1.5rem;letter-spacing:-.025em}
+.wxFocus b{font-size:.95rem}.wxFocus span{font-size:.8rem;color:var(--deep);font-weight:600}
+.wxIcon{stroke-width:1.9;color:var(--active)}
+.wxFocus .wxIcon{width:64px;height:64px;stroke-width:1.48;filter:drop-shadow(0 5px 6px #1453961a)}
+.wxclear,.wxmoon{fill:#ffcc68;color:#cd760c}.wxmoon{fill:#ffefb4}
+.wxcloudy,.wxrain,.wxstorm,.wxsnow,.wxfog{fill:var(--sheet);color:#3677b7}
+[data-theme=night] .wxIcon{color:#9ed3ff}
+[data-theme=night] .wxclear,[data-theme=night] .wxmoon{color:#ffcd6a}
+[data-theme=night] .wxcloudy,[data-theme=night] .wxrain,[data-theme=night] .wxsnow{fill:#355783}
+.wxFacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wxFacts>div{display:grid;align-content:start;gap:5px;justify-items:center;text-align:center;border-left:1px solid color-mix(in srgb,var(--deep) 12%,transparent)}
+.wxFacts svg{color:var(--active);width:21px;height:21px}
+.wxFacts span{color:var(--muted);font-size:.78rem;font-weight:650}
+.wxFacts b{font-size:1.06rem;letter-spacing:-.02em}
+.wxMeta{font-weight:600;font-size:.77rem;color:var(--muted);margin:10px 3px 0;flex-wrap:wrap;gap:6px 16px}
+.wxMeta span{gap:5px}.wxMeta span:first-child{margin-right:auto}
+.wx .wxHint{margin-top:10px;color:var(--muted)}
+.wxControls{margin-top:18px;justify-content:space-between}
+.wxControls .switch button{font-size:.82rem;padding:8px 15px;gap:6px}
+.wxControls>span{font-size:.78rem;color:var(--muted);font-weight:600}
+.wxPlot{margin:42px 16px 36px 0;height:110px;display:grid;grid-template-columns:45px 1fr;gap:8px}
+.wxAxis,.wxColumns,.wxColumns button{position:relative}
+.wxAxis{font-size:.73rem;color:var(--muted);font-weight:650}
+.wxAxis span{position:absolute;right:0;transform:translateY(-50%)}.wxAxis span:nth-child(2){top:50%}.wxAxis span:last-child{top:100%}
+.wxColumns{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));height:100%;border-block:1px solid var(--line);background:linear-gradient(transparent calc(50% - .5px),var(--line) 0,var(--line) calc(50% + .5px),transparent 0)}
+.wxSplit{position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:16fr 14fr}
+.wxSplit span{padding-left:6px;color:var(--muted);font-size:.73rem;font-weight:700;line-height:17px;position:relative;top:-23px;height:calc(100% + 23px)}
+.wxSplit span:last-child{border-left:1px dashed var(--muted);background:linear-gradient(transparent 23px,color-mix(in srgb,var(--panel) 60%,transparent) 23px)}
+.wxColumns button{padding:0;width:100%;height:100%;min-width:0;display:block;border-radius:5px;transition:none;overflow:visible}
+.wxColumns button[aria-pressed=true]{background:var(--wash);outline:1px solid var(--active)}
+.wxColumns button i{position:absolute;left:30%;width:40%;min-height:3px;border-radius:12px;background:linear-gradient(var(--wxWarm),var(--wxCool))}
+.wxColumns button[data-region] i{background:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--sheet) 50%,transparent) 3px 5px),linear-gradient(var(--wxWarm),var(--wxCool))}
+.wxRainPlot .wxColumns button i{background:var(--wxFill)}
+.wxRainPlot .wxColumns button[data-region] i{background:repeating-linear-gradient(135deg,var(--wxFill) 0 3px,transparent 3px 5px),var(--wash)}
+.wxRainPlot .wxColumns button[data-zero] i{min-height:0}
+.wxColumns button small{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--muted);font-size:.73rem;font-weight:650}
+.wxColumns button em{font-style:normal;color:var(--muted)}
+.wx .wxAll{width:100%;padding:11px 8px;font-size:.84rem;gap:7px;color:var(--active);background:var(--panel);border-radius:12px}
+.wxAll[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.wxFooter{color:var(--muted);align-items:baseline;margin-top:12px;gap:8px 12px;font-size:.76rem;flex-wrap:wrap}
+.wxFooter a{color:inherit;text-underline-offset:3px}
+.wxFooter details{flex:1}.wxFooter details[open]{flex-basis:100%}.wxFooter p{margin:8px 0}
+.wxFooter summary{cursor:pointer;font-weight:650}
+.wxList h3{font-size:.95rem;margin:18px 0 10px}
+.wxRow{display:grid;grid-template-columns:minmax(0,2.5fr) repeat(4,minmax(0,1fr));font-size:.87rem;align-items:center;gap:6px;width:100%;text-align:right;padding:12px 10px;border-radius:0;border-bottom:1px solid var(--line)}
+.wxRow>span:first-child{text-align:left;gap:8px}
+.wxRow>span:first-child>span:first-child{min-width:100px}
+.wxRow em{font-style:normal;color:var(--muted)}
+.wxRow>span:nth-child(3){color:var(--wxWater)}
+.wxLabels{color:var(--muted);font-size:.75rem;font-weight:700}
+.wxRow[aria-pressed=true]{background:var(--wash);border-radius:10px}
+@media(max-width:940px){
+ .wxSky{padding:17px;gap:10px;grid-template-columns:minmax(240px,1fr) 2fr}
+ .wxFocus{gap:10px}.wxFocus .wxIcon{width:49px;height:49px}.wxFacts b{font-size:.95rem}
+ .wxRow>span:first-child>span:last-child:not(:first-child){display:none}
+ .wxRow{grid-template-columns:1.5fr repeat(4,1fr);padding-inline:3px}
+}
+@media(max-width:740px){
+ .wxSky{grid-template-columns:1fr;gap:15px}.wxFocus{justify-content:center;gap:17px}
+ .wxFocus .wxIcon{width:53px;height:53px}.wxFocus strong{font-size:2rem}
+ .wxFacts>div:first-child{border-left:none}.wxControls>span{display:none}
+ .wxControls .switch{width:100%}.wxControls .switch button{flex:1;padding-inline:5px}
+ .wxPlot{grid-template-columns:34px 1fr;margin-right:10px;height:93px}
+ .wxColumns button small{font-size:.635rem}.wxAxis{font-size:.65rem}
+ .wxColumns button:nth-child(7) small,.wxColumns button:nth-child(17) small,.wxColumns button:nth-child(27) small{display:none}
+ .wxColumns button i{left:23%;width:54%}
+ .wxRow{font-size:.8rem}.wxRow>span:first-child>span:first-child{min-width:0}
+ .wxRow>span:first-child b{display:block}.wxRow em{display:block}
+ .wxRow>span:first-child{justify-content:space-between;gap:3px}
+}
+@media(max-width:570px){
+ .wx{padding:16px 13px}.wxHead{gap:7px;display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .wxHead h2{font-size:1.08rem}.wxCity{justify-self:start;max-width:100%}.wxReload{grid-column:2;grid-row:1/3}
+ .wxHead button.wxCity{font-size:.76rem;padding:5px 9px}
+ .wxNav{font-size:.8rem;margin-top:11px;gap:6px}.wxSky{padding:15px 7px}
+ .wxFacts{gap:0}.wxFacts span{font-size:.68rem;padding:0 2px}.wxFacts b{font-size:.8rem}.wxFacts svg{width:17px;height:17px}
+ .wxMeta{font-size:.72rem;gap:6px 12px}.wxMeta span:first-child{flex-basis:100%}
+ .wxControls .switch button{font-size:.75rem}.wxPlot{margin-right:14px;gap:4px;grid-template-columns:28px 1fr}
+ .wxRow{font-size:.72rem;gap:3px;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr}
+ .wxRow>span:first-child svg{width:15px;height:15px}
+ .wxLabels{font-size:.66rem;overflow-wrap:anywhere}
+ .wxFooter{font-size:.69rem;gap:8px}.wx .wxHint{font-size:.76rem}
+}
+@media(max-width:375px){.wx{padding-inline:10px}.wxFacts b{font-size:.74rem}.wxControls svg{display:none}.wxFooter details{flex-basis:100%}.wxRow{font-size:.66rem}.wxFocus span{font-size:.72rem}.wxSky{padding-inline:4px}.wxLabels{font-size:.6rem}.wxAxis{font-size:.62rem}}
