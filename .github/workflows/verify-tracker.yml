@@ -22,50 +22,74 @@ jobs:
         run: |
           safaridriver --version
           python3 -u - <<'PY'
-          import http.server,subprocess,tempfile,os,threading,time,shutil,json
+          import http.server,subprocess,tempfile,os,threading,time,json
           from pathlib import Path
           os.chdir(tempfile.mkdtemp())
           for f in ['index.html','style.css','lesson-clock.js','weekly-reports.json','chunk-EK7ODJWE.js','manrope.woff2','montreal.png','favicon.svg']:
               subprocess.run(['curl','-fsSL','--retry','2','https://zhiyuanl1.github.io/'+f+'?v=time8','-o',f],check=True)
-          html=Path('index.html')
-          html.write_text(html.read_text().replace('</body>', '<script type="module" src="verify.js"></script></body>'))
+          # Use a same-origin frame to test exact viewport sizes without editing the published app.
+          Path('check.html').write_text('<!doctype html><iframe width="1280" height="850" src="/"></iframe><script type="module" src="verify.js"></script>')
           Path('verify.js').write_text("""
-          const el=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
-          const pause=()=>new Promise(resolve=>setTimeout(resolve,300))
+          const frame=document.querySelector('iframe'), app=frame.contentWindow
+          const el=q=>app.document.querySelector(q), all=q=>[...app.document.querySelectorAll(q)]
+          const pause=()=>new Promise(resolve=>setTimeout(resolve,100))
+          async function until(test,message){
+            for(let i=0;i<150;i++){
+              if(test())return
+              await pause()
+            }
+            throw Error(message)
+          }
           const assert=(v,m)=>{if(!v)throw Error(m)}
           const log=[navigator.userAgent]
           try {
-            for(let i=0;i<40&&!el('.modeControl');i++)await pause()
-            assert(el('.modeControl'),'Missing settings')
+            await until(()=>el('.modeControl') && el('.timeBar.report'),'Tracker or report did not load')
             el('.modeControl').click()
-            await pause()
-            const DateBase=window.Date
+            await until(()=>el('.detectedClock time'),'Missing clock')
+            const automatic=()=>{const h=new Date().getHours();return h>=7&&h<19?'day':'night'}
+            const current=()=>app.document.documentElement.dataset.theme
+            assert(current()===automatic(),'Initial local theme')
+            for(const [i,expected] of [[1,'night'],[0,'day'],[2,automatic()]]){
+              const button=()=>all('.modeChoices button')[i]
+              button().click()
+              await until(()=>button().getAttribute('aria-pressed')==='true' && current()===expected,'Mode '+i)
+              log.push(button().innerText+' '+current())
+            }
+            const DateBase=app.Date
             for(const [h,m,theme] of [[0,30,'night'],[6,59,'night'],[7,0,'day'],[12,30,'day'],[18,59,'day'],[19,0,'night']]){
-              window.Date=class extends DateBase{ constructor(...a){super(...a);if(!a.length)this.setHours(h,m,0,0)} }
-              window.dispatchEvent(new Event('focus'))
-              await pause()
-              log.push(el('.detectedClock').textContent+' '+document.documentElement.dataset.theme)
-              assert(document.documentElement.dataset.theme===theme,'wrong theme')
-              const color=q=>getComputedStyle(el(q)).color
+              app.Date=class extends DateBase{ constructor(...a){super(...a);if(!a.length)this.setHours(h,m,0,0)} }
+              app.dispatchEvent(new app.Event('focus'))
+              const clock=[h,m].map(v=>String(v).padStart(2,'0')).join(':')
+              await until(()=>el('.detectedClock time')?.textContent===clock && current()===theme,'Expected '+clock+' '+theme)
+              log.push(el('.detectedClock').textContent+' '+current())
+              const color=q=>app.getComputedStyle(el(q)).color
               assert(color('.timeLine')===color('.trendTiles .orange')&&color('.timeKeys .reported')===color('.hero .value')&&color('.timeLine')!==color('.hero .value'),'color mismatch')
             }
-            window.Date=DateBase
+            app.Date=DateBase
+            app.dispatchEvent(new app.Event('focus'))
             for(const lang of ['fr','zh-Hans','zh-Hant','en']){
               const s=el('.languageChoice select')
               s.value=lang
-              s.dispatchEvent(new Event('change',{bubbles:true}))
-              await pause()
-              log.push(el('.clockSettings p').innerText)
-              assert(document.documentElement.lang===lang,'language')
+              s.dispatchEvent(new app.Event('change',{bubbles:true}))
+              await until(()=>app.document.documentElement.lang===lang,'Language '+lang)
+              log.push(lang+' '+el('.clockSettings p').innerText)
             }
             el('.modeControl').click()
             for(const i of [0,2,1]){
               el('#trends .switch').children[i].click()
-              await pause()
-              assert(all('.timeBar.report').length>0 && getComputedStyle(el('.timeBar.report')).fill!==getComputedStyle(el('.timeBar.estimate')).fill,'bar colors')
+              await until(()=>el('#trends .switch').children[i].getAttribute('aria-pressed')==='true' && el('.timeBar.report') && el('.timeBar.estimate'),'Chart '+i)
+              assert(all('.timeBar.report').length>0 && app.getComputedStyle(el('.timeBar.report')).fill!==app.getComputedStyle(el('.timeBar.estimate')).fill,'bar colors')
               log.push(el('.combo .readout').innerText)
             }
-            assert(document.documentElement.scrollWidth<=innerWidth+1,'overflow')
+            await app.document.fonts.ready
+            for(const width of [1280,390]){
+              frame.width=String(width)
+              await until(()=>app.innerWidth===width,'Viewport '+width)
+              await pause()
+              const scroll=app.document.documentElement.scrollWidth
+              log.push('Viewport '+width+' scroll width '+scroll)
+              assert(scroll<=width+1,'Overflow at '+width)
+            }
             log.push('PASS')
           }catch(error){log.push(String(error))}
           await fetch('/test-result',{method:'POST',body:JSON.stringify(log)})
@@ -79,12 +103,12 @@ jobs:
                   self.end_headers()
           server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
           threading.Thread(target=server.serve_forever,daemon=True).start()
-          subprocess.run(['open','-a','Safari','http://127.0.0.1:%s/'%server.server_port],check=True)
-          for i in range(75):
+          subprocess.run(['open','-a','Safari','http://127.0.0.1:%s/check.html'%server.server_port],check=True)
+          for i in range(180):
               if result:break
               time.sleep(1)
           print(*result,sep=chr(10))
-          assert result and 'Safari/' in result[0] and result[-1]=='PASS'
+          assert result and 'Version/' in result[0] and 'Safari/' in result[0] and result[-1]=='PASS'
           PY
       - if: matrix.browser != 'safari'
         name: Check the deployed tracker on ${{ matrix.browser }}
@@ -105,10 +129,9 @@ jobs:
           from selenium import webdriver as wd
           from selenium.webdriver.support.ui import WebDriverWait, Select
           name = os.environ['BROWSER']
-          engine = {'chrome':wd.Chrome,'edge':wd.Edge,'safari':wd.Safari,'firefox':wd.Firefox}[name]
-          opts = {'chrome':wd.ChromeOptions,'edge':wd.EdgeOptions,'safari':wd.SafariOptions,'firefox':wd.FirefoxOptions}[name]()
-          if name != 'safari':
-              opts.add_argument('-headless' if name=='firefox' else '--headless=new')
+          engine = {'chrome':wd.Chrome,'edge':wd.Edge,'firefox':wd.Firefox}[name]
+          opts = {'chrome':wd.ChromeOptions,'edge':wd.EdgeOptions,'firefox':wd.FirefoxOptions}[name]()
+          opts.add_argument('-headless' if name=='firefox' else '--headless=new')
           if name == 'edge':
               opts.add_argument('--disable-gpu')
               opts.add_argument('--no-first-run')
@@ -153,7 +176,8 @@ jobs:
               el('.modeControl').click()
               for i in [1,3,2]:
                   el('#trends .switch button:nth-child(%d)'%i).click()
-                  wait.until(lambda _:len(b.find_elements('css selector','.timeBar.report'))>0)
+                  wait.until(lambda _:el('#trends .switch button:nth-child(%d)'%i).get_attribute('aria-pressed')=='true')
+                  wait.until(lambda _:el('.timeBar.report') and el('.timeBar.estimate'))
                   assert el('.timeBar.estimate').value_of_css_property('fill')!=el('.timeBar.report').value_of_css_property('fill')
                   print(el('.combo .readout').text)
                   colors=b.execute_script("""
@@ -163,7 +187,12 @@ jobs:
                   assert colors[0]==colors[1] and colors[2]==colors[3] and colors[0]!=colors[2], colors
                   print(colors)
               for width in [1280,390]:
-                  b.set_window_size(width,850)
-                  assert b.execute_script('return document.documentElement.scrollWidth<=innerWidth+1')
+                  if name in ('chrome','edge'):
+                      b.execute_cdp_cmd('Emulation.setDeviceMetricsOverride',dict(width=width,height=850,deviceScaleFactor=1,mobile=False))
+                  else:
+                      b.set_window_size(width,850)
+                  viewport,scroll=b.execute_script('return [innerWidth,document.documentElement.scrollWidth]')
+                  print('Requested',width,'viewport',viewport,'scroll width',scroll)
+                  assert viewport==width and scroll<=viewport+1
               print('PASS')
           PY
