@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           os.chdir(tempfile.mkdtemp())
           for f in ['index.html','style.css','lesson-clock.js','weekly-reports.json','chunk-EK7ODJWE.js','manrope.woff2','montreal.png','favicon.svg']:
-              subprocess.run(['curl','-fsSL','--retry','2','https://zhiyuanl1.github.io/'+f+'?v=time8','-o',f],check=True)
+              subprocess.run(['curl','-fsSL','--retry','2','https://zhiyuanl1.github.io/'+f+'?v=report9','-o',f],check=True)
           # Use a same-origin frame to test exact viewport sizes without editing the published app.
           Path('check.html').write_text('<!doctype html><link rel="icon" href="/favicon.svg?v=5"><iframe width="1280" height="850" src="/"></iframe><script type="module" src="verify.js"></script>')
           Path('verify.js').write_text("""
@@ -44,6 +44,19 @@ jobs:
           const log=[navigator.userAgent]
           try {
             await until(()=>el('.modeControl') && el('.timeBar.report'),'Tracker or report did not load')
+            await until(()=>el('.rcEstimate time') && el('.rcRefresh time'),'Missing update schedule')
+            const read=()=>all('.rcDigits b').map(e=>e.innerText).join(':')
+            const check=el('.rcRefresh time').dateTime
+            const start=read()
+            await until(()=>read()!==start,'Countdown did not tick')
+            all('.rcModes button')[1].click()
+            await until(()=>all('.rcModes button')[1].getAttribute('aria-pressed')==='true','Stopwatch')
+            const elapsed=read()
+            await until(()=>read()!==elapsed,'Stopwatch did not tick')
+            log.push('Report clock PASS '+el('.rcEstimate time').innerText+' / '+read())
+            el('.rcRefresh button').click()
+            await until(()=>el('.rcRefresh time').dateTime!==check && !el('.rcRefresh button').disabled && !el('.error'),'Report refresh')
+            all('.rcModes button')[0].click()
             el('.modeControl').click()
             await until(()=>el('.detectedClock time'),'Missing clock')
             const automatic=()=>{const h=new Date().getHours();return h>=7&&h<19?'day':'night'}
@@ -138,12 +151,27 @@ jobs:
               opts.add_argument('--disable-features=msEdgeFirstRunExperience')
           with engine(options=opts) as b:
               print(name,b.capabilities['browserVersion'])
-              b.get('https://zhiyuanl1.github.io/?v=time8')
+              b.get('https://zhiyuanl1.github.io/?v=report9')
               wait=WebDriverWait(b,30)
               def el(q):
                   return b.find_element('css selector',q)
               def theme(value):
                   wait.until(lambda _:el('html').get_attribute('data-theme')==value)
+              wait.until(lambda _:el('.rcEstimate time'))
+              def digits():
+                  return b.execute_script("return Array.from(document.querySelectorAll('.rcDigits b'), e=>e.innerText).join(':')")
+              first=digits()
+              wait.until(lambda _:digits()!=first)
+              el('.rcModes button:last-child').click()
+              wait.until(lambda _:el('.rcModes button:last-child').get_attribute('aria-pressed')=='true')
+              start=digits()
+              wait.until(lambda _:digits()!=start)
+              print('Report clock PASS',el('.rcEstimate time').text,digits())
+              old=el('.rcRefresh time').get_attribute('datetime')
+              el('.rcRefresh button').click()
+              wait.until(lambda _:el('.rcRefresh time').get_attribute('datetime')!=old and el('.rcRefresh button').is_enabled())
+              assert not b.find_elements('css selector','main > .error')
+              el('.rcModes button:first-child').click()
               wait.until(lambda _:el('.modeControl')).click()
               wait.until(lambda _:el('.detectedClock').is_displayed())
               now=b.execute_script('return new Date().getHours()')
