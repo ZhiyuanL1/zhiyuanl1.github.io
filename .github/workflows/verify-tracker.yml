@@ -28,7 +28,7 @@ jobs:
           for f in ['index.html','style.css','lesson-clock.js','weekly-reports.json','chunk-EK7ODJWE.js','manrope.woff2','montreal.png','favicon.svg']:
               subprocess.run(['curl','-fsSL','--retry','2','https://zhiyuanl1.github.io/'+f+'?v=time8','-o',f],check=True)
           # Use a same-origin frame to test exact viewport sizes without editing the published app.
-          Path('check.html').write_text('<!doctype html><iframe width="1280" height="850" src="/"></iframe><script type="module" src="verify.js"></script>')
+          Path('check.html').write_text('<!doctype html><link rel="icon" href="/favicon.svg?v=5"><iframe width="1280" height="850" src="/"></iframe><script type="module" src="verify.js"></script>')
           Path('verify.js').write_text("""
           const frame=document.querySelector('iframe'), app=frame.contentWindow
           const el=q=>app.document.querySelector(q), all=q=>[...app.document.querySelectorAll(q)]
@@ -189,8 +189,23 @@ jobs:
               for width in [1280,390]:
                   if name in ('chrome','edge'):
                       b.execute_cdp_cmd('Emulation.setDeviceMetricsOverride',dict(width=width,height=850,deviceScaleFactor=1,mobile=False))
+                  elif width==390:
+                      # Firefox desktop enforces a 500px minimum window. Render the live page in a phone-sized frame.
+                      frame=b.execute_script("""
+                          const frame=document.createElement('iframe')
+                          frame.width=arguments[0]
+                          frame.height=850
+                          frame.style.cssText='position:fixed;top:0;left:0;border:0'
+                          const url=new URL(location.href)
+                          url.searchParams.set('viewport',frame.width)
+                          frame.src=url.href
+                          return document.body.appendChild(frame)
+                      """,width)
+                      b.switch_to.frame(frame)
+                      wait.until(lambda _:el('.timeBar.report') and el('.timeBar.estimate'))
                   else:
                       b.set_window_size(width,850)
+                  wait.until(lambda _:b.execute_script("return innerWidth===arguments[0] && document.fonts.status==='loaded'",width))
                   viewport,scroll=b.execute_script('return [innerWidth,document.documentElement.scrollWidth]')
                   print('Requested',width,'viewport',viewport,'scroll width',scroll)
                   assert viewport==width and scroll<=viewport+1
