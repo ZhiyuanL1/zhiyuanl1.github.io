@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           os.chdir(tempfile.mkdtemp())
           for f in ['index.html','style.css','lesson-clock.js','weekly-reports.json','chunk-EK7ODJWE.js','manrope.woff2','montreal.png','favicon.svg']:
-              subprocess.run(['curl','-fsSL','--retry','2','https://zhiyuanl1.github.io/'+f+'?v=days10','-o',f],check=True)
+              subprocess.run(['curl','-fsSL','--retry','2','https://zhiyuanl1.github.io/'+f+'?v=sky30','-o',f],check=True)
           # Use a same-origin frame to test exact viewport sizes without editing the published app.
           Path('check.html').write_text('<!doctype html><link rel="icon" href="/favicon.svg?v=5"><iframe width="1280" height="850" src="/"></iframe><script type="module" src="verify.js"></script>')
           Path('verify.js').write_text("""
@@ -60,7 +60,24 @@ jobs:
             assert(kind('2027-01-02')==='weekend' && kind('2027-01-03')==='weekend','Holiday weekend')
             await chooseDate('2027-01-04')
             assert(kind('2027-01-04')==='vacation','January company day')
-            log.push('Vacation and holiday labels PASS')
+            assert(!kind('2027-01-09') && !kind('2027-01-10') && el('.offEvents [data-weekend="2027-01-02"]'),'Preceding weekend only')
+            await chooseDate('2027-05-22')
+            assert(kind('2027-05-22')==='weekend' && kind('2027-05-23')==='weekend','Before Monday holiday')
+            await chooseDate('2027-05-24')
+            assert(kind('2027-05-24')==='holiday' && !kind('2027-05-29') && !kind('2027-05-30'),'After Monday holiday')
+            await chooseDate('2026-06-24')
+            assert(kind('2026-06-24')==='holiday' && !kind('2026-06-27') && !kind('2026-06-28'),'Midweek holiday')
+            log.push('Vacation, holiday and connected weekend labels PASS')
+            await until(()=>all('.wxColumns button i').length===30,'30 daily temperatures')
+            assert(all('.wxColumns button[data-region] i').length===14,'14 outlook dates')
+            el('.wxColumns button:last-child').click()
+            await until(()=>el('.wxLong'),'Day 30')
+            el('.wxControls button:last-child').click()
+            await until(()=>all('.wxRainPlot button i').length===30,'30 precipitation totals')
+            el('.wxAll').click()
+            await until(()=>all('.wxList button.wxRow').length===30,'Daily weather list')
+            log.push('30-day weather PASS '+el('.wxCity').innerText+' '+el('.wxNav strong').innerText)
+            el('.wxAll').click()
             const check=el('.rcRefresh time').dateTime
             const start=read()
             await until(()=>read()!==start,'Countdown did not tick')
@@ -166,7 +183,7 @@ jobs:
               opts.add_argument('--disable-features=msEdgeFirstRunExperience')
           with engine(options=opts) as b:
               print(name,b.capabilities['browserVersion'])
-              b.get('https://zhiyuanl1.github.io/?v=days10')
+              b.get('https://zhiyuanl1.github.io/?v=sky30')
               wait=WebDriverWait(b,30)
               def el(q):
                   return b.find_element('css selector',q)
@@ -186,7 +203,28 @@ jobs:
               check_week('2026-12-28',{'2026-12-28':'vacation','2027-01-01':'holiday','2027-01-02':'weekend','2027-01-03':'weekend'})
               check_week('2027-01-04',{'2027-01-04':'vacation'})
               assert el('.offRegion').get_attribute('data-region')=='CA-QC'
-              print('Vacation and holiday labels PASS')
+              assert el('.offEvents [data-weekend="2027-01-02"]')
+              check_week('2027-01-04',{'2027-01-09':None,'2027-01-10':None})
+              check_week('2027-05-22',{'2027-05-22':'weekend','2027-05-23':'weekend'})
+              check_week('2027-05-24',{'2027-05-24':'holiday','2027-05-29':None,'2027-05-30':None})
+              check_week('2026-06-24',{'2026-06-24':'holiday','2026-06-27':None,'2026-06-28':None})
+              print('Vacation, holiday and connected weekend labels PASS')
+              def count(q):
+                  return len(b.find_elements('css selector',q))
+              wait.until(lambda _:el('.wxReload').is_enabled())
+              if count('.wxColumns button i')!=30:
+                  print(el('#weather').text)
+                  b.execute_script("document.querySelector('.wxReload').click()")
+              wait.until(lambda _:count('.wxColumns button i')==30)
+              assert count('.wxColumns button[data-region] i')==14
+              b.execute_script("document.querySelector('.wxColumns button:last-child').click()")
+              wait.until(lambda _:el('.wxLong'))
+              b.execute_script("document.querySelector('.wxControls button:last-child').click()")
+              wait.until(lambda _:count('.wxRainPlot button i')==30)
+              b.execute_script("document.querySelector('.wxAll').click()")
+              wait.until(lambda _:count('.wxList button.wxRow')==30)
+              print('30-day weather PASS',el('.wxCity').text,el('.wxNav strong').text)
+              b.execute_script("document.querySelector('.wxAll').click()")
               def digits():
                   return b.execute_script("return Array.from(document.querySelectorAll('.rcDigits b'), e=>e.innerText).join(':')")
               first=digits()
